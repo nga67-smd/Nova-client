@@ -679,7 +679,7 @@ async function pageProfiles(v) {
 }
 
 // ------------------------------------------------------------------ settings
-async function pageSettings(v) {
+async function pageSettings(v, only) {
   const s = S.data.settings;
   const set = async (patch) => { try { await saveSettings(patch); renderRail(); } catch (e) { fail(e); } };
   const myBox = el("div", { class: "themes" }), galBox = el("div", { class: "themes" });
@@ -711,7 +711,8 @@ async function pageSettings(v) {
   const range = (key, min, max, fmt) => { const out = el("b", {}, fmt(s[key])); const r = el("input", { type: "range", min, max, value: s[key], "aria-label": key }); r.addEventListener("input", () => { out.textContent = fmt(+r.value); set({ [key]: +r.value }); }); return el("div", { class: "row" }, el("div", { class: "grow" }, r), out); };
   const javaIn = el("input", { type: "text", value: s.java_path, placeholder: "Automatic" }); javaIn.addEventListener("change", () => set({ java_path: javaIn.value.trim() }));
   const gj = el("input", { type: "text", value: s.global_jvm_args, placeholder: "-Dexample=1" }); gj.addEventListener("change", () => set({ global_jvm_args: gj.value }));
-  v.append(el("div", { class: "page-head" }, el("div", { class: "grow" }, el("h1", {}, S.data.app === "roblox" ? "Appearance" : "Settings"), el("p", {}, "Make Nova look and behave the way you like. Changes apply instantly."))),
+  const root = only ? document.createElement("div") : v;
+  root.append(el("div", { class: "page-head" }, el("div", { class: "grow" }, el("h1", {}, only === "themes" ? "Themes" : S.data.app === "roblox" ? "Appearance" : "Settings"), el("p", {}, only === "themes" ? "Pick a look for Nova. Changes apply instantly." : "Make Nova look and behave the way you like. Changes apply instantly."))),
     el("div", { class: "section card" }, el("div", { class: "row" }, el("h2", { class: "grow" }, "Themes"), el("button", { class: "btn sm", onclick: saveLook }, icon("plus"), "Save current look")),
       el("p", { class: "muted small", style: { margin: "4px 0 12px" } }, "Pick a theme, then change anything below. \u25b6 marks animated themes."), galBox,
       (S.data.my_themes || []).length ? el("div", {}, el("h3", { style: { margin: "18px 0 10px" } }, "My themes"), myBox) : null,
@@ -745,7 +746,7 @@ async function pageSettings(v) {
         el("div", { class: "grow" }, el("b", {}, name), el("div", { class: "muted small" }, ex)),
         el("button", { class: "btn sm", onclick: () => pickBtnArt(k) }, icon("plus"), (S.data.btn_art || {})[k] ? "Change picture" : "Import picture"),
         (S.data.btn_art || {})[k] ? el("button", { class: "btn sm ghost", onclick: async () => { try { S.data.btn_art = (await api("/api/button-art/" + k, { method: "DELETE" })).btn_art; applyTheme(); render(); } catch (e) { fail(e); } } }, "Remove") : null)))),
-    el("div", { class: "section card" }, el("h2", {}, "Effects"), toggleRow("Starfield background", "Slowly drifting stars behind the interface.", s.starfield, (c) => set({ starfield: c })), toggleRow("Snowfall", "Soft snow drifting down behind the interface.", !!s.snow, (c) => set({ snow: c })), toggleRow("Festive decorations", "Twinkling Christmas lights along the top and a Santa hat on the logo.", !!s.lights, (c) => set({ lights: c })), toggleRow("Glow", "Violet glow on buttons and the background.", s.glow, (c) => set({ glow: c })), toggleRow("Animations", "Turn off to save battery on laptops.", s.animations, (c) => set({ animations: c }))),
+    el("div", { class: "section card" }, el("h2", {}, "Effects"), toggleRow("Starfield background", "Slowly drifting stars behind the interface.", s.starfield, (c) => set({ starfield: c })), toggleRow("Snowfall", "Snow blowing across the window in the wind.", !!s.snow, (c) => set({ snow: c })), toggleRow("Festive decorations", "Twinkling Christmas lights along the top and a Santa hat on the logo.", !!s.lights, (c) => set({ lights: c })), toggleRow("Glow", "Violet glow on buttons and the background.", s.glow, (c) => set({ glow: c })), toggleRow("Animations", "Turn off to save battery on laptops.", s.animations, (c) => set({ animations: c }))),
     S.data.app === "roblox" ? null : el("div", { class: "section card" }, el("h2", {}, "Game"), el("div", { style: { height: "10px" } }),
       toggleRow("Download Java automatically", "Nova fetches the right Java version when none is installed.", s.auto_download_java, (c) => set({ auto_download_java: c })),
       toggleRow("Open console when the game starts", null, s.show_console_on_launch, (c) => set({ show_console_on_launch: c })),
@@ -756,6 +757,10 @@ async function pageSettings(v) {
       toggleRow("Rich Presence", S.data.app === "roblox" ? "Shows \u201cPlaying Roblox\u201d on your Discord profile while Roblox is running. Needs the Discord desktop app running." : "Shows \u201cPlaying Nova Launcher\u201d on your Discord profile while Nova is open. Needs the Discord desktop app running.", s.discord_presence, (c) => set({ discord_presence: c })),
       S.data.app === "roblox" ? null : toggleRow("Show instance and version", "Turn off to only show \u201cPlaying Minecraft\u201d, with no instance name or version.", s.discord_show_details, (c) => set({ discord_show_details: c }))),
     el("div", { class: "section card" }, el("h2", {}, "About"), el("p", { class: "muted", style: { margin: "6px 0 12px" } }, `${S.data.app === "roblox" ? "Nova Roblox" : "Nova Launcher"} ${S.data.version}. Your data lives in ${S.data.data_dir}`), el("div", { class: "row" }, el("button", { class: "btn", onclick: () => api("/api/quit", { method: "POST" }).then(() => { document.body.textContent = "Nova has closed. You can close this window."; }) }, "Quit Nova"))));
+  if (only === "themes") {      // just the page head, the theme gallery and the effects
+    const keep = [...root.children].filter((n) => n.classList.contains("page-head") || ["Themes", "Effects"].includes(n.querySelector("h2")?.textContent));
+    v.append(...keep);
+  }
 }
 
 // ------------------------------------------------------------------ starfield
@@ -786,7 +791,7 @@ addEventListener("resize", () => { if (lightsOn) buildLights(true); });
 (function initStars() {
   const c = $("#stars"), ctx = c.getContext("2d"); let w, h;
   const resize = () => { w = c.width = innerWidth; h = c.height = innerHeight; stars.pts = Array.from({ length: Math.min(140, Math.floor(w * h / 11000)) }, () => ({ x: Math.random() * w, y: Math.random() * h, r: Math.random() * 1.3 + .2, s: Math.random() * .12 + .02, a: Math.random() * .6 + .2, t: Math.random() * 6 })); };
-  const mkFlakes = () => { stars.flakes = Array.from({ length: Math.min(120, Math.floor(w * h / 13000)) }, () => ({ x: Math.random() * w, y: Math.random() * h, r: Math.random() * 2.2 + 1, v: Math.random() * .5 + .35, a: Math.random() * .5 + .4, t: Math.random() * 6, sw: Math.random() * 18 + 6 })); };
+  const mkFlakes = () => { stars.flakes = Array.from({ length: Math.min(150, Math.floor(w * h / 11000)) }, () => ({ x: Math.random() * w, y: Math.random() * h, r: Math.random() * 2.2 + 1, v: Math.random() * .5 + .35, a: Math.random() * .5 + .4, t: Math.random() * 6, sw: Math.random() * 18 + 6 })); };
   addEventListener("resize", () => { resize(); mkFlakes(); }); resize(); mkFlakes();
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const frame = (ts) => {
@@ -796,10 +801,18 @@ addEventListener("resize", () => { if (lightsOn) buildLights(true); });
     const acc = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#8b5cf6";
     if (stars.snow) {
       const still = reduce || document.documentElement.dataset.anim === "off";
-      ctx.fillStyle = "#ffffff";
+      const k = Math.min(3, (ts - (stars.last || ts)) / 16.7); stars.last = ts;           // steps are scaled by frame time, so the speed is the same at any frame rate
+      const gust = 1.9 + 1.1 * Math.sin(ts / 3200) + .5 * Math.sin(ts / 1100 + 1.3);      // wind from the left that rises and falls in waves
+      ctx.strokeStyle = "#ffffff"; ctx.lineCap = "round";
       for (const f of stars.flakes) {
-        if (!still) { f.y += f.v * (f.r / 2 + .6); f.x += Math.sin(ts / 1700 + f.t) * .35; if (f.y > h + 4) { f.y = -4; f.x = Math.random() * w; } }
-        ctx.globalAlpha = f.a; ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.283); ctx.fill();
+        const vx = gust * (.55 + f.r * .35), vy = f.v * (.5 + f.r * .15) + Math.sin(ts / 900 + f.t) * .25;
+        if (!still) {
+          f.x += vx * k; f.y += vy * k;
+          if (f.x > w + 8) { f.x = -8; f.y = Math.random() * h; }
+          if (f.y > h + 8) { f.y = -8; f.x = Math.random() * w; }
+        }
+        ctx.globalAlpha = f.a; ctx.lineWidth = f.r * 1.15;
+        ctx.beginPath(); ctx.moveTo(f.x - (still ? 0 : vx * 1.3), f.y - (still ? 0 : vy * 1.3)); ctx.lineTo(f.x, f.y); ctx.stroke();      // a short streak along the wind
       }
     }
     if (stars.stars) for (const p of stars.pts) {

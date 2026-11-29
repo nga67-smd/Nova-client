@@ -200,11 +200,6 @@ def main(argv: list[str] | None = None) -> int:
             print(f"Couldn't start Roblox: {e}")
             _error_box(f"Couldn't start Roblox.\n\n{e}")
             return 1
-    if IS_ROBLOX:
-        try:
-            app.weather.apply()                         # rain, snow or storm over the screen, if it was left on
-        except Exception as e:
-            print(f"Weather didn't start: {e}")
     presence = discord.Presence(app)
     presence.start()
     start_server(app, args.port)
