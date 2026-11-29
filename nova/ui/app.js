@@ -791,7 +791,7 @@ addEventListener("resize", () => { if (lightsOn) buildLights(true); });
 (function initStars() {
   const c = $("#stars"), ctx = c.getContext("2d"); let w, h;
   const resize = () => { w = c.width = innerWidth; h = c.height = innerHeight; stars.pts = Array.from({ length: Math.min(140, Math.floor(w * h / 11000)) }, () => ({ x: Math.random() * w, y: Math.random() * h, r: Math.random() * 1.3 + .2, s: Math.random() * .12 + .02, a: Math.random() * .6 + .2, t: Math.random() * 6 })); };
-  const mkFlakes = () => { stars.flakes = Array.from({ length: Math.min(150, Math.floor(w * h / 11000)) }, () => ({ x: Math.random() * w, y: Math.random() * h, r: Math.random() * 2.2 + 1, v: Math.random() * .5 + .35, a: Math.random() * .5 + .4, t: Math.random() * 6, sw: Math.random() * 18 + 6 })); };
+  const mkFlakes = () => { stars.flakes = Array.from({ length: Math.min(300, Math.max(120, Math.floor(w * h / 4200))) }, () => { const big = Math.random() < .18; return { x: Math.random() * w, y: Math.random() * h, r: big ? Math.random() * 2 + 3 : Math.random() * 1.8 + 1.3, big, v: Math.random() * .5 + .5, a: big ? Math.random() * .25 + .3 : Math.random() * .35 + .6, t: Math.random() * 6 }; }); };
   addEventListener("resize", () => { resize(); mkFlakes(); }); resize(); mkFlakes();
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const frame = (ts) => {
@@ -813,8 +813,9 @@ addEventListener("resize", () => { if (lightsOn) buildLights(true); });
             if (r < w) { f.x = r; f.y = -8; } else { f.x = w + 8; f.y = r - w; }
           }
         }
-        ctx.globalAlpha = f.a; ctx.lineWidth = f.r * 1.15;
-        ctx.beginPath(); ctx.moveTo(f.x - (still ? 0 : vx * 1.3), f.y - (still ? 0 : vy * 1.3)); ctx.lineTo(f.x, f.y); ctx.stroke();      // a short streak along the wind
+        ctx.globalAlpha = f.a; ctx.fillStyle = ctx.strokeStyle = "#ffffff";
+        if (!still) { ctx.lineWidth = f.r * 1.3; ctx.beginPath(); ctx.moveTo(f.x - vx * 1.4, f.y - vy * 1.4); ctx.lineTo(f.x, f.y); ctx.stroke(); }      // a short streak along the wind
+        ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.283); ctx.fill();
       }
     }
     if (stars.stars) for (const p of stars.pts) {
