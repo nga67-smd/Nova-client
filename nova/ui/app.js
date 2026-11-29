@@ -114,7 +114,7 @@ function applyTheme() {
   st.setProperty("--radius", s.radius + "px"); st.setProperty("--scale", s.font_scale / 100);
   applyButtonArt();
   r.dataset.surface = s.surface; r.dataset.density = s.density;
-  r.dataset.glow = s.glow ? "on" : "off"; r.dataset.anim = s.animations ? "on" : "off"; r.dataset.stars = s.starfield ? "on" : "off";
+  r.dataset.glow = s.glow ? "on" : "off"; r.dataset.anim = s.animations ? "on" : "off"; r.dataset.stars = (s.starfield || s.snow) ? "on" : "off"; r.dataset.snow = s.snow ? "on" : "off";
   stars.enabled = !!(s.starfield || s.snow); stars.stars = !!s.starfield; stars.snow = !!s.snow;
   r.dataset.lights = s.lights ? "on" : "off"; buildLights(!!s.lights);
   // custom page color: derive every surface from it
@@ -802,14 +802,16 @@ addEventListener("resize", () => { if (lightsOn) buildLights(true); });
     if (stars.snow) {
       const still = reduce || document.documentElement.dataset.anim === "off";
       const k = Math.min(3, (ts - (stars.last || ts)) / 16.7); stars.last = ts;           // steps are scaled by frame time, so the speed is the same at any frame rate
-      const gust = 1.9 + 1.1 * Math.sin(ts / 3200) + .5 * Math.sin(ts / 1100 + 1.3);      // wind from the left that rises and falls in waves
+      const gust = 1.9 + 1.1 * Math.sin(ts / 3200) + .5 * Math.sin(ts / 1100 + 1.3);      // wind that rises and falls in waves
       ctx.strokeStyle = "#ffffff"; ctx.lineCap = "round";
       for (const f of stars.flakes) {
-        const vx = gust * (.55 + f.r * .35), vy = f.v * (.5 + f.r * .15) + Math.sin(ts / 900 + f.t) * .25;
+        const vx = -gust * (.55 + f.r * .35), vy = f.v * (1.1 + f.r * .3) + Math.sin(ts / 900 + f.t) * .25;     // blows from the top right towards the bottom left
         if (!still) {
           f.x += vx * k; f.y += vy * k;
-          if (f.x > w + 8) { f.x = -8; f.y = Math.random() * h; }
-          if (f.y > h + 8) { f.y = -8; f.x = Math.random() * w; }
+          if (f.x < -10 || f.y > h + 10) {      // gone: it comes back in along the top edge or the right edge
+            const r = Math.random() * (w + h * .9);
+            if (r < w) { f.x = r; f.y = -8; } else { f.x = w + 8; f.y = r - w; }
+          }
         }
         ctx.globalAlpha = f.a; ctx.lineWidth = f.r * 1.15;
         ctx.beginPath(); ctx.moveTo(f.x - (still ? 0 : vx * 1.3), f.y - (still ? 0 : vy * 1.3)); ctx.lineTo(f.x, f.y); ctx.stroke();      // a short streak along the wind
