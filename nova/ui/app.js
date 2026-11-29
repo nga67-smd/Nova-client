@@ -115,7 +115,8 @@ function applyTheme() {
   applyButtonArt();
   r.dataset.surface = s.surface; r.dataset.density = s.density;
   r.dataset.glow = s.glow ? "on" : "off"; r.dataset.anim = s.animations ? "on" : "off"; r.dataset.stars = s.starfield ? "on" : "off";
-  stars.enabled = !!s.starfield;
+  stars.enabled = !!(s.starfield || s.snow); stars.stars = !!s.starfield; stars.snow = !!s.snow;
+  r.dataset.lights = s.lights ? "on" : "off"; buildLights(!!s.lights);
   // custom page color: derive every surface from it
   if (s.base) {
     const mix = (p) => `color-mix(in srgb, ${s.base}, white ${p}%)`;
@@ -744,7 +745,7 @@ async function pageSettings(v) {
         el("div", { class: "grow" }, el("b", {}, name), el("div", { class: "muted small" }, ex)),
         el("button", { class: "btn sm", onclick: () => pickBtnArt(k) }, icon("plus"), (S.data.btn_art || {})[k] ? "Change picture" : "Import picture"),
         (S.data.btn_art || {})[k] ? el("button", { class: "btn sm ghost", onclick: async () => { try { S.data.btn_art = (await api("/api/button-art/" + k, { method: "DELETE" })).btn_art; applyTheme(); render(); } catch (e) { fail(e); } } }, "Remove") : null)))),
-    el("div", { class: "section card" }, el("h2", {}, "Effects"), toggleRow("Starfield background", "Slowly drifting stars behind the interface.", s.starfield, (c) => set({ starfield: c })), toggleRow("Glow", "Violet glow on buttons and the background.", s.glow, (c) => set({ glow: c })), toggleRow("Animations", "Turn off to save battery on laptops.", s.animations, (c) => set({ animations: c }))),
+    el("div", { class: "section card" }, el("h2", {}, "Effects"), toggleRow("Starfield background", "Slowly drifting stars behind the interface.", s.starfield, (c) => set({ starfield: c })), toggleRow("Snowfall", "Soft snow drifting down behind the interface.", !!s.snow, (c) => set({ snow: c })), toggleRow("Festive decorations", "Twinkling Christmas lights along the top and a Santa hat on the logo.", !!s.lights, (c) => set({ lights: c })), toggleRow("Glow", "Violet glow on buttons and the background.", s.glow, (c) => set({ glow: c })), toggleRow("Animations", "Turn off to save battery on laptops.", s.animations, (c) => set({ animations: c }))),
     S.data.app === "roblox" ? null : el("div", { class: "section card" }, el("h2", {}, "Game"), el("div", { style: { height: "10px" } }),
       toggleRow("Download Java automatically", "Nova fetches the right Java version when none is installed.", s.auto_download_java, (c) => set({ auto_download_java: c })),
       toggleRow("Open console when the game starts", null, s.show_console_on_launch, (c) => set({ show_console_on_launch: c })),
@@ -758,18 +759,50 @@ async function pageSettings(v) {
 }
 
 // ------------------------------------------------------------------ starfield
-const stars = { enabled: true, pts: [], raf: 0 };
+const stars = { enabled: true, stars: true, snow: false, pts: [], flakes: [], raf: 0 };
+
+// Christmas lights: a drooping wire along the top with twinkling bulbs (rebuilt when the window size changes)
+let lightsOn = false, lightsW = 0;
+function buildLights(on) {
+  const box = document.getElementById("lights"); if (!box) return;
+  lightsOn = on;
+  if (!on) { box.replaceChildren(); lightsW = 0; return; }
+  const w = innerWidth, step = 38, n = Math.ceil(w / step);
+  if (lightsW === w && box.childElementCount) return;
+  lightsW = w;
+  const NS = "http://www.w3.org/2000/svg", svg = document.createElementNS(NS, "svg");
+  svg.setAttribute("width", w); svg.setAttribute("height", 30); svg.setAttribute("viewBox", `0 0 ${w} 30`);
+  let d = "M0 3"; for (let i = 0; i < n; i++) { const x = i * step; d += ` Q${x + step / 2} 17 ${x + step} 3`; }
+  const path = document.createElementNS(NS, "path"); path.setAttribute("d", d); path.setAttribute("fill", "none"); path.setAttribute("stroke", "#0b0b0b"); path.setAttribute("stroke-width", "1.6");
+  svg.append(path);
+  const cols = ["#ef4444", "#22c55e", "#fbbf24", "#38bdf8"], kids = [svg];
+  for (let i = 0; i < n; i++) {
+    const b = document.createElement("i"); b.style.left = (i * step + step / 2 - 4) + "px"; b.style.setProperty("--c", cols[i % cols.length]); b.style.animationDelay = (-(i * 0.37) % 2.4).toFixed(2) + "s";
+    kids.push(b);
+  }
+  box.replaceChildren(...kids);
+}
+addEventListener("resize", () => { if (lightsOn) buildLights(true); });
 (function initStars() {
   const c = $("#stars"), ctx = c.getContext("2d"); let w, h;
   const resize = () => { w = c.width = innerWidth; h = c.height = innerHeight; stars.pts = Array.from({ length: Math.min(140, Math.floor(w * h / 11000)) }, () => ({ x: Math.random() * w, y: Math.random() * h, r: Math.random() * 1.3 + .2, s: Math.random() * .12 + .02, a: Math.random() * .6 + .2, t: Math.random() * 6 })); };
-  addEventListener("resize", resize); resize();
+  const mkFlakes = () => { stars.flakes = Array.from({ length: Math.min(120, Math.floor(w * h / 13000)) }, () => ({ x: Math.random() * w, y: Math.random() * h, r: Math.random() * 2.2 + 1, v: Math.random() * .5 + .35, a: Math.random() * .5 + .4, t: Math.random() * 6, sw: Math.random() * 18 + 6 })); };
+  addEventListener("resize", () => { resize(); mkFlakes(); }); resize(); mkFlakes();
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const frame = (ts) => {
     stars.raf = requestAnimationFrame(frame);
     if (!stars.enabled) { ctx.clearRect(0, 0, w, h); return; }
     ctx.clearRect(0, 0, w, h);
     const acc = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#8b5cf6";
-    for (const p of stars.pts) {
+    if (stars.snow) {
+      const still = reduce || document.documentElement.dataset.anim === "off";
+      ctx.fillStyle = "#ffffff";
+      for (const f of stars.flakes) {
+        if (!still) { f.y += f.v * (f.r / 2 + .6); f.x += Math.sin(ts / 1700 + f.t) * .35; if (f.y > h + 4) { f.y = -4; f.x = Math.random() * w; } }
+        ctx.globalAlpha = f.a; ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.283); ctx.fill();
+      }
+    }
+    if (stars.stars) for (const p of stars.pts) {
       if (!reduce && document.documentElement.dataset.anim !== "off") { p.y -= p.s; if (p.y < -2) { p.y = h + 2; p.x = Math.random() * w; } }
       const tw = reduce ? 1 : .65 + .35 * Math.sin(ts / 1200 + p.t);
       ctx.globalAlpha = p.a * tw; ctx.fillStyle = p.r > 1.1 ? acc : "#e7ddff"; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.283); ctx.fill();

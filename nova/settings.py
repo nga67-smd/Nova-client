@@ -25,6 +25,8 @@ DEFAULTS = {
     "animations": True,
     "glow": True,
     "starfield": True,
+    "snow": False,                  # falling snow behind the interface
+    "lights": False,                # Christmas lights along the top and a Santa hat on the logo
     "library_view": "grid",     # grid | list
     "java_path": "",
     "global_jvm_args": "",
