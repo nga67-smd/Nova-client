@@ -16,7 +16,7 @@ LOOK_DEFAULTS = {
     "surface": "void", "base": "", "bg_mode": "surface", "motion": "none",
     "gradient": "", "angle": 160, "pattern": "none", "pattern_opacity": 12, "overlay": 35,
     "font": "system", "radius": 14, "font_scale": 100, "density": "comfortable",
-    "glow": True, "starfield": True, "look_name": "",
+    "glow": True, "starfield": True, "snow": False, "lights": False, "look_name": "",
 }
 LOOK_KEYS = tuple(LOOK_DEFAULTS)
 ENUMS = {
@@ -28,7 +28,7 @@ ENUMS = {
     "surface": ("oled", "void", "nebula"),
 }
 INT_RANGES = {"angle": (0, 360), "pattern_opacity": (0, 60), "overlay": (0, 85), "radius": (0, 28), "font_scale": (85, 125)}
-BOOLS = ("glow", "starfield")
+BOOLS = ("glow", "starfield", "snow", "lights")
 
 
 # ------------------------------------------------------------------ color helpers
@@ -185,6 +185,9 @@ THEMES = {
     "mint":     _t("Mint", "#34d399", "#2dd4bf", "#05120f", font="rounded"),
     "desert":   _t("Desert", "#d97706", "#e11d48", "#150e08", bg_mode="gradient", gradient="#150e08,#2b1b0c", angle=175, font="serif"),
     "rosegold": _t("Rose Gold", "#fb7185", "#f59e0b", "#140a0c", bg_mode="gradient", gradient="#140a0c,#2a1418", angle=165, font="serif", radius=18),
+    # seasonal
+    "xmas":     _t("Christmas", "#dc2626", "#16a34a", "#08140e", bg_mode="gradient", gradient="#08140e,#1c0a0f,#0a1a10", angle=165, font="rounded", radius=18, starfield=False, snow=True, lights=True),
+    "wonder":   _t("Winter Wonderland", "#38bdf8", "#818cf8", "#060f1a", bg_mode="gradient", gradient="#060f1a,#0c2038,#08121f", angle=175, font="rounded", radius=18, starfield=False, snow=True),
     "terminal": _t("Terminal", "#4ade80", "#22d3ee", "#050805", font="mono", radius=0, pattern="lines", pattern_opacity=5, starfield=False, glow=False),
 }
 _KEEP_USER = ("font_scale", "density")      # accessibility choices a theme never overrides
