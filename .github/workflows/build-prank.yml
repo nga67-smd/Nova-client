@@ -1,0 +1,42 @@
+name: Build Nova Prank Screen
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "prank.py"
+      - ".github/workflows/build-prank.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install PyInstaller
+        run: python -m pip install pyinstaller
+      - name: Build prank.exe (no console window)
+        run: pyinstaller --onefile --noconsole --name NovaPrank prank.py
+      - name: Smoke test (builds and tears down the window without ever showing it)
+        run: |
+          dist\NovaPrank.exe --version
+          $p = Start-Process dist\NovaPrank.exe -ArgumentList "--selftest" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "NovaPrank.exe --selftest exited with $($p.ExitCode)" }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NovaPrank-windows
+          path: dist/NovaPrank.exe
+      - name: Publish release
+        if: github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: prank-latest
+          name: "Nova Prank Screen (latest build)"
+          prerelease: true
+          files: dist/NovaPrank.exe
