@@ -141,6 +141,25 @@ def test_high_optimization_turns_everything_to_lowest_and_back(home):
     assert rbx.load_flags() == {} and rbx.status()["preset_on"]["max_perf"] is False
 
 
+def test_high_graphics_turns_everything_to_highest_and_back(home):
+    rbx.apply_preset("max_quality", True)
+    flags = rbx.load_flags()
+    assert flags["DFIntDebugFRMQualityLevelOverride"] == 21 and flags["DFIntTextureQualityOverride"] == 3
+    assert flags["FIntDebugForceMSAASamples"] == 4 and flags["FFlagDisablePostFx"] is False
+    assert rbx.status()["preset_on"]["max_quality"] is True
+    rbx.apply_preset("max_quality", False)
+    assert rbx.load_flags() == {} and rbx.status()["preset_on"]["max_quality"] is False
+
+
+def test_high_graphics_and_high_optimization_cancel_each_other_out(home):
+    rbx.apply_preset("max_perf", True)
+    assert rbx.status()["preset_on"]["max_perf"] is True
+    rbx.apply_preset("max_quality", True)
+    status = rbx.status()
+    assert status["preset_on"]["max_quality"] is True
+    assert status["preset_on"]["max_perf"] is False  # the shared flags now hold max_quality's values, not max_perf's
+
+
 # ------------------------------------------------------------------ sky
 
 def test_png_reader_handles_every_row_filter_and_color_type(home):
