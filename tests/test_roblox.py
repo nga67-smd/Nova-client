@@ -395,6 +395,11 @@ def test_http_routes(home, monkeypatch):
     assert call("POST", "/api/roblox/death-sound-upload", raw=b"nope")[0] == 400
     assert call("POST", "/api/roblox/mods-upload", raw=b"x")[0] in (404, 405)               # the Mods tab is gone
 
+    opened = []
+    monkeypatch.setattr("webbrowser.open", lambda url: opened.append(url))
+    assert call("POST", "/api/open-source")[1] == {"ok": True}
+    assert opened == ["https://github.com/nga67-smd/Nova-client"]
+
 
 def test_sky_check_says_whether_your_sky_is_in_the_game_files(home):
     d = _install(home)

@@ -36,6 +36,7 @@ const ICONS = {
   check: "M9.5 16.2 5.3 12l-1.4 1.4 5.6 5.6L20.1 8.4 18.7 7z",
   download: "M11 4h2v8l3-3 1.4 1.4L12 16l-5.4-5.6L8 9l3 3zM5 18h14v2H5z",
   refresh: "M12 5a7 7 0 0 1 6.3 4H21l-3.5 4L14 9h2.5A5 5 0 1 0 17 15l1.8 1A7 7 0 1 1 12 5z",
+  code: "M9.4 16.6 4.8 12l4.6-4.6L8 6l-6 6 6 6zM14.6 16.6 19.2 12l-4.6-4.6L16 6l6 6-6 6z",
 };
 function icon(name) {
   const s = document.createElementNS("http://www.w3.org/2000/svg", "svg");
@@ -756,7 +757,12 @@ async function pageSettings(v, only) {
     el("div", { class: "section card" }, el("h2", {}, "Discord"), el("div", { style: { height: "10px" } }),
       toggleRow("Rich Presence", S.data.app === "roblox" ? "Shows \u201cPlaying Roblox\u201d on your Discord profile while Roblox is running. Needs the Discord desktop app running." : "Shows \u201cPlaying Nova Launcher\u201d on your Discord profile while Nova is open. Needs the Discord desktop app running.", s.discord_presence, (c) => set({ discord_presence: c })),
       S.data.app === "roblox" ? null : toggleRow("Show instance and version", "Turn off to only show \u201cPlaying Minecraft\u201d, with no instance name or version.", s.discord_show_details, (c) => set({ discord_show_details: c }))),
-    el("div", { class: "section card" }, el("h2", {}, "About"), el("p", { class: "muted", style: { margin: "6px 0 12px" } }, `${S.data.app === "roblox" ? "Nova Roblox" : "Nova Launcher"} ${S.data.version}. Your data lives in ${S.data.data_dir}`), el("div", { class: "row" }, el("button", { class: "btn", onclick: () => api("/api/quit", { method: "POST" }).then(() => { document.body.textContent = "Nova has closed. You can close this window."; }) }, "Quit Nova"))));
+    el("div", { class: "section card" }, el("h2", {}, "About"),
+      el("p", { class: "muted", style: { margin: "6px 0 4px" } }, `${S.data.app === "roblox" ? "Nova Roblox" : "Nova Launcher"} ${S.data.version}. Your data lives in ${S.data.data_dir}`),
+      el("p", { class: "muted", style: { margin: "0 0 12px" } }, "Nova is open source — anyone can read the code, see exactly what it does, and check it hasn’t been tampered with."),
+      el("div", { class: "row" },
+        el("button", { class: "btn", onclick: () => api("/api/open-source", { method: "POST" }).catch(fail) }, icon("code"), "View source code"),
+        el("button", { class: "btn", onclick: () => api("/api/quit", { method: "POST" }).then(() => { document.body.textContent = "Nova has closed. You can close this window."; }) }, "Quit Nova"))));
   if (only === "themes") {      // just the page head, the theme gallery and the effects
     const keep = [...root.children].filter((n) => n.classList.contains("page-head") || ["Themes", "Effects"].includes(n.querySelector("h2")?.textContent));
     v.append(...keep);
