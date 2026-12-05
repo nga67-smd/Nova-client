@@ -452,6 +452,12 @@ def build_routes(app: App):
         threading.Timer(0.3, lambda: os._exit(0)).start()
         return {"ok": True}
 
+    @route("POST", "/api/open-source")
+    def _open_source(ctx):
+        import webbrowser
+        webbrowser.open("https://github.com/nga67-smd/Nova-client")
+        return {"ok": True}
+
     # ---- version data
     @route("GET", "/api/versions")
     def _versions(ctx):

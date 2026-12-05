@@ -4,6 +4,11 @@ A Minecraft launcher focused on **optimization** and **customization**, in black
 Pure Python 3.10+ — no pip installs. The interface is a local web UI shown in a chromeless
 Chrome/Edge/Brave window (falls back to your default browser).
 
+**Open source.** This repository is public, including the source for Nova Roblox (`nova/roblox.py`
+and friends) and for the `Nova.exe` / `NovaRoblox.exe` builds under **Actions** and **Releases** —
+anyone can read exactly what the apps do, or build them from source themselves. Both apps also have
+a **View source code** button under Settings → About that opens this page.
+
 ## Run
 
 ```
